@@ -1,0 +1,172 @@
+﻿<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Seller Dashboard</title>
+    <meta name="claude:search" content="A seller dashboard with sales totals, a sales chart and an order list. Add orders and change their status. Clean card layout, also known as a vendor or shop admin panel.">
+    <style>
+        :root {
+            --bg: #f4f5f7;
+            --card: #fff;
+            --fg: #1c2330;
+            --mut: #667085;
+            --ac: #2563eb;
+            --line: #e4e7ec;
+            color-scheme: light;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top,0px);
+            padding-bottom: env(safe-area-inset-bottom,0px)
+        }
+
+        @media(prefers-color-scheme:dark) {
+            :root:not([data-theme=light]) {
+                --bg: #10141c;
+                --card: #1a202b;
+                --fg: #e8ebf0;
+                --mut: #98a2b3;
+                --ac: #6ea0ff;
+                --line: #2c3442;
+                color-scheme: dark
+            }
+        }
+
+        :root[data-theme=dark] {
+            --bg: #10141c;
+            --card: #1a202b;
+            --fg: #e8ebf0;
+            --mut: #98a2b3;
+            --ac: #6ea0ff;
+            --line: #2c3442;
+            color-scheme: dark
+        }
+
+        html {
+            scroll-padding-top: env(safe-area-inset-top,0px)
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--fg);
+            font: 15px system-ui,sans-serif
+        }
+
+        main {
+            max-width: 900px;
+            margin: auto;
+            padding: 16px
+        }
+
+        .g {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(150px,1fr));
+            gap: 12px
+        }
+
+        .c {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px
+        }
+
+            .c b {
+                display: block;
+                font-size: 24px
+            }
+
+        small {
+            color: var(--mut)
+        }
+
+        #chart {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            height: 150px
+        }
+
+            #chart div {
+                flex: 1;
+                text-align: center;
+                min-width: 0
+            }
+
+            #chart i {
+                display: block;
+                background: var(--ac);
+                border-radius: 4px 4px 0 0
+            }
+
+        input, select, button {
+            font: inherit;
+            color: var(--fg);
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 7px
+        }
+
+        button {
+            background: var(--ac);
+            color: var(--card);
+            border: 0
+        }
+
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .s {
+            overflow-x: auto
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        td, th {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Seller Dashboard</h1><small>Starts with sample data. Changes are saved in this browser.</small>
+        <div class="g" id="kpi" style="margin-top:12px"></div>
+        <div class="c"><h3>Sales by product</h3><div id="chart"></div></div>
+        <div class="c">
+            <h3>Add order</h3><form id="f">
+                <input name="p" placeholder="Product" required><input name="q" type="number" min="1" placeholder="Qty" required><input name="r" type="number" min="1" placeholder="Price (₹)" required><button>Add</button>
+            </form>
+        </div>
+        <div class="c s"><h3>Orders</h3><table><thead><tr><th>Product</th><th>Qty</th><th>Amount</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </main>
+    <script>
+const S=['Pending','Shipped','Delivered','Cancelled'];
+let o=[{p:'Cotton Saree',q:3,r:1200,s:'Delivered'},{p:'Kurti',q:5,r:650,s:'Shipped'},{p:'Dupatta',q:4,r:300,s:'Pending'},{p:'Handbag',q:2,r:900,s:'Delivered'}];
+try{const v=JSON.parse(localStorage.getItem('orders'));if(Array.isArray(v))o=v}catch(e){}
+const $=id=>document.getElementById(id),m=n=>'₹'+n.toLocaleString('en-IN');
+const el=(t,x)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;return e};
+function draw(){
+const live=o.filter(x=>x.s!=='Cancelled'),total=live.reduce((a,x)=>a+x.q*x.r,0);
+$('kpi').replaceChildren(...[['Total sales',m(total)],['Orders',live.length],['Units sold',live.reduce((a,x)=>a+x.q,0)],['Pending',o.filter(x=>x.s==='Pending').length]].map(([k,v])=>{const d=el('div');d.className='c';d.append(el('small',k),el('b',v));return d}));
+const by={};live.forEach(x=>by[x.p]=(by[x.p]||0)+x.q*x.r);
+const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,6),max=top[0]?.[1]||1;
+$('chart').replaceChildren(...top.map(([k,v])=>{const d=el('div'),b=el('i');b.style.height=v/max*100+'px';const n=el('small',k);n.style.cssText='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';d.append(el('small',m(v)),b,n);return d}));
+$('rows').replaceChildren(...o.map(x=>{const t=el('tr'),s=el('select'),c=el('td');S.forEach(v=>s.add(new Option(v)));s.value=x.s;s.onchange=()=>{x.s=s.value;save()};c.append(s);t.append(el('td',x.p),el('td',x.q),el('td',m(x.q*x.r)),c);return t}));
+}
+function save(){try{localStorage.setItem('orders',JSON.stringify(o))}catch(e){}draw()}
+$('f').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target);o.unshift({p:d.get('p').trim(),q:+d.get('q'),r:+d.get('r'),s:'Pending'});e.target.reset();save()};
+draw();
+    </script>
+</body>
+</html>
